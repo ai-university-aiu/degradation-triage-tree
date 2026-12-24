@@ -1,0 +1,93 @@
+6_Completion_v3.txt
+
+Repository: degradation-triage-tree - Version 3 - 2026-12-24
+
+COMPLETION
+
+Version 0.1.0 is built.
+
+No release and no tag have been made.
+
+WHAT IS BUILT
+
+• The commands evaluate, explain, and validate_rules, with JSON and text output.
+
+• Seven default rules, six published schemas, and 16 conformance cases.
+
+• Local file storage, and optional adapters for gs://, s3://, and abfss:// addresses.
+
+• The README.md front page and one scientific paper.
+
+WHAT WAS MEASURED
+
+All measurements are from one machine running Linux, with an Intel Core i7-12700H processor and Rust 1.96.0.
+
+• cargo test: 47 tests, all passing.
+
+• cargo test with all features and EMULATOR_TESTS set to 1: 53 tests, all passing, four of them against local emulators.
+
+• Each cloud feature alone: google_cloud 52 passing, amazon_web_services 51, microsoft_azure 51, cloud_storage 50, with the emulator tests only printing a skip note.
+
+• cargo clippy with all targets, with and without all features: no warnings.
+
+• English Readable Code check: 1176 code lines in the source and test files, none without a comment holding a Purpose clause directly above it.
+
+◦ The check is a small script that tests presence and indentation, and it cannot judge whether a Purpose explains anything.
+
+• Speed: 50 runs of evaluate had a median of 1.87 milliseconds with the seven default rules and 3.09 milliseconds with 100 rules, against a target of under one second.
+
+• Release program size in the default build: 1515576 bytes.
+
+COMPATIBILITY MATRIX
+
+• Open source software on the user's own machine: tested on Linux only.
+
+◦ macOS and Windows are not tested.
+
+• Amazon Web Services: reading and writing tested against the emulator moto, never against the real service.
+
+• Microsoft Azure: reading and writing tested against the emulator Azurite through the short address form, never against the real service.
+
+◦ The long address form was tested only against a store held in memory.
+
+• Google Cloud Platform: reading tested against the emulator fake-gcs-server, never against the real service.
+
+◦ fake-gcs-server answers 400 to the upload the client sends, and the program reports exit code 3.
+
+◦ The write was tried against the emulator storage-testbench, where the bytes arrived and were read back through its own interface, but its answer has no ETag header, so the program reports exit code 3.
+
+◦ No successful Google write has therefore been confirmed by the program itself.
+
+No cloud platform is listed as supported.
+
+SECURITY
+
+The builder reviewed bounded reading, repeated keys, nesting depth, unsafe characters in output, and overwriting of inputs.
+
+No independent security review and no dependency audit has been done.
+
+NOT BUILT OR NOT TESTED
+
+• Libraries for Python and other languages, converters from other tools, and a service interface.
+
+• A byte comparison of reports across different operating systems, so the success measure named success_measure_identical_everywhere is not met beyond one machine.
+
+• A check of the default rule order against real incidents.
+
+• The Owner's sign-off.
+
+OPEN ITEMS AWAITING THE OWNER
+
+• The folded-in feedback loop cause and its rise of one tenth.
+
+• The default standings, the seven day age limit, and the 180 day retraining limit.
+
+• Exit code zero when weaker causes also fired.
+
+• Whether a code change should still be flagged when inputs also shifted and the golden set passes.
+
+COMPLETION CHANGE LOG
+
+• Version 2, 2026-12-24: version 0.1.0 built and measured.
+
+• Version 3, 2026-12-24: corrected the count of checked code lines after the emulator test was changed to remove its temporary folder.
