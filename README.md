@@ -91,7 +91,7 @@ The default rules are a judgment call that your team should review.
 | [Pseudocode](docs/3_Pseudocode_v2.txt) | algorithms in English Readable Code |
 | [Architecture](docs/4_Architecture_v2.txt) | the Rust design |
 | [Refinement](docs/5_Refinement_v2.txt) | tests and defects found |
-| [Completion](docs/6_Completion_v2.txt) | the honest status report |
+| [Completion](docs/6_Completion_v3.txt) | the honest status report |
 | [Demonstration](docs/7_Demonstration_v2.txt) | how the tool is shown |
 | [Paper](paper/degradation_triage_tree_paper_v1.txt) | the announcing paper |
 
