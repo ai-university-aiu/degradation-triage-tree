@@ -78,6 +78,8 @@ fn check_round_trip(environment: &[(&str, &str)], root: &str) {
     let local = arguments_for(folder.join("facts.json").to_str().unwrap(), concat!(env!("CARGO_MANIFEST_DIR"), "/default_rules/default_rules.json"));
     // Check the two reports - Purpose: Byte for byte the same
     assert_eq!(program(&[], &local.iter().map(String::as_str).collect::<Vec<_>>()).1, screen, "{root}");
+    // Remove the local folder - Purpose: Leave nothing behind
+    std::fs::remove_dir_all(&folder).unwrap();
     // Run writing to the cloud - Purpose: The write path
     let (code, _, error) = program(environment, &[&borrowed[..], &["--out", &out]].concat());
     // Check - Purpose: Written
