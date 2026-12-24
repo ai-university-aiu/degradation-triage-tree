@@ -1,0 +1,9 @@
+evaluate
+--facts
+conformance/cases/case_wrong_rules_hash/facts.json
+--rules
+default_rules/default_rules.json
+--as_of
+2026-12-24T00:00:00Z
+--expected_rules_hash
+0000000000000000000000000000000000000000000000000000000000000000

@@ -1,0 +1,1 @@
+{"details":[{"actual":"0988e1f0400c8e9afa6af8f7cf193a08ba89bc60c13eb4e6cfd3e806cfef9732","expected":"0000000000000000000000000000000000000000000000000000000000000000"}],"error_code":"finding_error","message":"rules_hash_mismatch: the rules file differs from the expected one","schema_version":"1"}

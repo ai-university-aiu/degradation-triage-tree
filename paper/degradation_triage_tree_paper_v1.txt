@@ -1,0 +1,145 @@
+degradation_triage_tree_paper_v1.txt
+
+Degradation Triage Tree: Ordered, Visible Rules For Deciding Which Cause Of Model Degradation To Check First, Version 0.1.0
+
+Author: D. R. Dison, Founder of AIU (Artificial Intelligence University). Creator and Owner of PrologAI and Mentova. Open Researcher and Contributor ID (ORCID): 0009-0001-9246-5758. (https://www.linkedin.com/in/d-r-dison/)
+
+Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
+
+ABSTRACT
+
+A machine learning model that has become worse may be suffering from very different problems, and each needs a different fix.
+
+This paper announces degradation_triage_tree version 0.1.0, a small deterministic command-line program and Rust library that reads a file of recorded facts about such a model, applies an ordered file of visible if-then rules, and reports the likely causes in ranked order, each with the rule that fired and the next step to take.
+
+The rules use three truth values (true, false, and unknown), so that a missing or outdated fact is never silently treated as false.
+
+The default build passed 47 tests and the build with cloud storage passed 53 tests on one Linux machine, and no cloud service was contacted.
+
+The default order of the rules has not been checked against real incidents.
+
+INTRODUCTION AND PROBLEM
+
+A machine learning model is a program that has learned patterns from past data and uses them to make predictions.
+
+Degradation means that those predictions have become worse.
+
+Training-serving skew means that data in live use is prepared differently from the data used in training.
+
+Data drift means that the incoming data no longer looks like the training data.
+
+Concept drift means that the relationship between the inputs and the right answer has changed.
+
+A feedback loop means that the model's own past decisions shape the data it later learns from.
+
+A stale model is one that has not been retrained for longer than the team allows.
+
+A team that picks the wrong one of these loses time, for example by searching code for a defect when customer behaviour has changed.
+
+Good tools already measure drift, so this tool measures nothing.
+
+It answers only the next question: given what has been recorded, which cause should be checked first, and why.
+
+RELATED WORK
+
+Searches made while the tool was documented found no free tool that takes recorded facts about a degraded model and ranks causes by an editable rules file with the rule and runbook step printed.
+
+The nearest running program found was DriftDocket, a young project that turns measured drift and error into a retraining decision.
+
+The nearest written ordering found was a monitoring playbook in prose published by the testland project.
+
+General rules engines such as ZEN Engine could evaluate similar rules.
+
+Evidently and NannyML measure drift and performance and can supply facts.
+
+These observations come from a limited search, and the Definition document in the repository records what was and was not opened.
+
+HOW THE TOOL WORKS
+
+The facts file names a model and holds facts, each with a value (true or false, a number, or a text), the time it was observed, and its source.
+
+The rules file holds a list of allowed cause classes, a maximum fact age in days, and rules.
+
+Each rule has an identifier, a cause class, a standing (a whole number where smaller means a stronger claim), a condition, a runbook step (the written action to take), and a setting that says whether the rule blocks an answer when it cannot be evaluated.
+
+A condition is a comparison, a rise between two facts, or a combination by all_of, any_of, or not.
+
+A rise is computed in whole millionths, so that a rise of exactly one tenth is not lost to binary rounding.
+
+A fact older than the allowed age, or observed after the evaluation time, is rejected and listed.
+
+A condition that needs a missing or rejected fact is unknown, unless another part already decides it: one false part makes all_of false, and one true part makes any_of true.
+
+The verdict is chosen by the first of these that applies.
+
+• ambiguous: two or more different causes hold the best standing among the fired rules.
+
+• incomplete: a blocking rule that could change the answer could not be evaluated.
+
+• no_cause_found: no rule fired.
+
+• single_cause: otherwise.
+
+No weights, scores, or probabilities are used.
+
+The report carries the verdict, every fired and unevaluable rule, every fact used and rejected, the evaluation time, and SHA-256 (Secure Hash Algorithm with a 256-bit result) hashes of the rules and the facts.
+
+A team can require a known rules hash, so that a changed rules file fails the run.
+
+A second command explains one rule part by part, and a third checks a rules file and names every problem in it.
+
+THE DEFAULT RULES
+
+A changed set of input columns, or changed code together with a failing golden set (a small trusted test set), points to training-serving skew at the strongest standing.
+
+Changed code without an input shift points to skew at the next standing.
+
+A shifted relationship between inputs and answers points to concept drift, and a rise of at least one tenth in the share of data shaped by the model points to a suspected feedback loop, both at the third standing.
+
+Shifted inputs without a schema change point to data drift at the fourth, and more than 180 days without retraining points to a stale model at the fifth.
+
+Facts older than seven days are rejected.
+
+These choices are a judgment that teams are expected to review.
+
+IMPLEMENTATION
+
+The program is written in Rust.
+
+It refuses inputs over 1048576 bytes, repeated JSON (JavaScript Object Notation) keys, and conditions nested more than 32 deep, and it escapes control and direction characters in its output.
+
+Local files are the baseline, and optional build features add Google Cloud Storage, Amazon Simple Storage Service, and Azure Blob Storage addresses through the open source object_store library.
+
+WHAT WAS MEASURED
+
+All results come from one machine running Linux with an Intel Core i7-12700H processor.
+
+The command cargo test ran 47 tests, and the command for all features with the emulator tests switched on ran 53, all passing.
+
+The tests mix checks of results through real parts, checks at the boundaries with stand-in storage and clocks, randomly generated cases, and 16 recorded conformance cases replayed byte for byte.
+
+Over 50 runs each, the median time of one evaluation was 1.87 milliseconds with the seven default rules and 3.09 milliseconds with 100 rules, including program start.
+
+Against local storage emulators, which are stand-ins for cloud services, reading and writing worked with the moto and Azurite emulators, reading worked with fake-gcs-server, and no write to a Google emulator was confirmed by the program: one refused the upload, and the other stored the bytes but gave an answer lacking a header that the client library requires.
+
+LIMITS AND WHAT THE TOOL DOES NOT DO
+
+The answer can be no better than the facts, and the tool proves no cause.
+
+It does not measure drift, read datasets, models, or code, retrain or change anything, raise alerts, or run as a service.
+
+When code changed, inputs also shifted, and the golden set passes, the default rules name data drift and do not mention the code change.
+
+No real cloud service was tested, no system other than Linux was tested, no independent security review was made, and libraries for other languages are not built.
+
+CONCLUSION
+
+Writing down the order in which causes are checked, together with what is still unknown, is a small thing that a team can read, argue about, and change.
+
+Whether it saves time in real incidents has not been studied.
+
+AVAILABILITY
+
+The source code is at https://github.com/ai-university-aiu/degradation-triage-tree under the Apache License, Version 2.0.
+
+Copyright (C) 2026 by D. R. Dison (LinkedIn) All rights reserved. No part of this work may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, photocopying, recording, or otherwise, without the prior written permission of the publisher, D. R. Dison, except as provided by U.S. Copyright Law or for the use of brief quotations in a review. Acknowledgment: This work was produced with the aid of various technological tools, including Work Processing Tools (WPT), Desktop Publishing Tools (DPT), Image Processing Tools (IPT), and Artificial Intelligence Tools (AIT).

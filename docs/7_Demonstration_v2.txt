@@ -1,0 +1,73 @@
+7_Demonstration_v2.txt
+
+Repository: degradation-triage-tree - Version 2 - 2026-12-24
+
+DEMONSTRATION
+
+This is how the tool is shown, using output recorded from version 0.1.0.
+
+Run the commands from the root folder of the repository after the command cargo build --release.
+
+THE STORY SHOWN
+
+A loan model has begun approving worse loans.
+
+The code and the input columns are unchanged, and the golden set still passes.
+
+A monitoring tool reports that the inputs shifted and that the relationship between inputs and repayment shifted.
+
+NAME THE CAUSE
+
+target/release/degradation_triage_tree evaluate --facts conformance/cases/case_behaviour_shift/facts.json --rules default_rules/default_rules.json --as_of 2026-12-24T00:00:00Z --format text
+
+The first lines of the recorded output are these, and the exit code is zero.
+
+verdict: single_cause
+
+model: loan_model
+
+evaluated as of: 2026-12-24T00:00:00Z
+
+rules hash: 0988e1f0400c8e9afa6af8f7cf193a08ba89bc60c13eb4e6cfd3e806cfef9732
+
+facts hash: f023a971e7110fe185149af3c94ab41d20a38e820d7f33d207646e99371ccf86
+
+cause 1: concept_drift from rule label_relationship_shifted at standing 3, facts label_relationship_shift_flag
+
+next step: Collect recent right answers, measure the error on them, and plan retraining on data from after the change.
+
+cause 2: data_drift from rule input_distribution_shifted at standing 4, facts input_shift_flag, schema_changed
+
+ASK WHY
+
+target/release/degradation_triage_tree explain --facts conformance/cases/case_behaviour_shift/facts.json --rules default_rules/default_rules.json --rule_id schema_changed_first --as_of 2026-12-24T00:00:00Z --format text
+
+It shows that the condition is false, with the fact, its source, and its observation time.
+
+HONEST REFUSALS
+
+Each of these is a recorded conformance case.
+
+• case_labels_not_yet_arrived gives incomplete with exit code one.
+
+• case_feedback_and_concept_tie gives ambiguous with exit code one.
+
+• case_stale_facts gives incomplete with exit code one and lists every fact as stale.
+
+• case_wrong_rules_hash gives exit code one and no report.
+
+CHECK THE RULES
+
+target/release/degradation_triage_tree validate_rules --rules default_rules/default_rules.json
+
+The file is valid with exit code zero.
+
+WHAT THE DEMONSTRATION DOES AND DOES NOT PROVE
+
+It shows that the tool applies written rules faithfully and explains its answer.
+
+It does not show that the named cause is the true cause of any real incident, or that the default ordering is the best ordering.
+
+DEMONSTRATION CHANGE LOG
+
+• Version 2, 2026-12-24: replaced expected results with recorded ones.

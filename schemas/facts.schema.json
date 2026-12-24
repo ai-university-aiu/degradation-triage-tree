@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "degradation_triage_tree facts file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "model_name",
+    "facts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "model_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "observed_at",
+          "source"
+        ],
+        "properties": {
+          "value": {
+            "type": [
+              "boolean",
+              "number",
+              "string"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+explain
+--facts
+conformance/cases/case_explain_unknown_text/facts.json
+--rules
+default_rules/default_rules.json
+--as_of
+2026-12-24T00:00:00Z
+--rule_id
+label_relationship_shifted
+--format
+text

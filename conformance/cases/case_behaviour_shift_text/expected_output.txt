@@ -1,0 +1,17 @@
+verdict: single_cause
+model: loan_model
+evaluated as of: 2026-12-24T00:00:00Z
+rules hash: 0988e1f0400c8e9afa6af8f7cf193a08ba89bc60c13eb4e6cfd3e806cfef9732
+facts hash: f023a971e7110fe185149af3c94ab41d20a38e820d7f33d207646e99371ccf86
+cause 1: concept_drift from rule label_relationship_shifted at standing 3, facts label_relationship_shift_flag
+next step: Collect recent right answers, measure the error on them, and plan retraining on data from after the change.
+cause 2: data_drift from rule input_distribution_shifted at standing 4, facts input_shift_flag, schema_changed
+next step: Find which inputs moved and why, then decide whether to retrain on recent data.
+fact used: code_changed = false, observed 2026-12-23T09:00:00Z, source column check
+fact used: golden_set_ok = true, observed 2026-12-23T09:00:00Z, source column check
+fact used: input_shift_flag = true, observed 2026-12-23T09:00:00Z, source column check
+fact used: label_relationship_shift_flag = true, observed 2026-12-23T09:00:00Z, source column check
+fact used: model_influenced_share_current = 0.2, observed 2026-12-23T09:00:00Z, source column check
+fact used: model_influenced_share_previous = 0.2, observed 2026-12-23T09:00:00Z, source column check
+fact used: retrain_age_days = 30, observed 2026-12-23T09:00:00Z, source column check
+fact used: schema_changed = false, observed 2026-12-23T09:00:00Z, source column check

@@ -1,0 +1,7 @@
+evaluate
+--facts
+conformance/cases/case_inputs_shifted_only/facts.json
+--rules
+default_rules/default_rules.json
+--as_of
+2026-12-24T00:00:00Z

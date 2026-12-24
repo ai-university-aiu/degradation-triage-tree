@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "degradation_triage_tree explanation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tool_version",
+    "model_name",
+    "as_of",
+    "rules_hash",
+    "facts_hash",
+    "rule_id",
+    "cause_class",
+    "standing",
+    "runbook_step",
+    "when_not_evaluable",
+    "truth_value",
+    "condition"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "as_of": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rules_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "facts_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rule_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cause_class": {
+      "type": "string",
+      "minLength": 1
+    },
+    "standing": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "runbook_step": {
+      "type": "string",
+      "minLength": 1
+    },
+    "when_not_evaluable": {
+      "enum": [
+        "block",
+        "note"
+      ]
+    },
+    "truth_value": {
+      "enum": [
+        "true",
+        "false",
+        "unknown"
+      ]
+    },
+    "condition": {
+      "$ref": "#/$defs/node"
+    }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "truth_value",
+        "facts",
+        "parts"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "truth_value": {
+          "enum": [
+            "true",
+            "false",
+            "unknown"
+          ]
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "status"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "used",
+                  "missing",
+                  "stale",
+                  "from_the_future"
+                ]
+              },
+              "value": {
+                "type": [
+                  "boolean",
+                  "number",
+                  "string"
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "minItems": 0
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          },
+          "minItems": 0
+        }
+      }
+    }
+  }
+}

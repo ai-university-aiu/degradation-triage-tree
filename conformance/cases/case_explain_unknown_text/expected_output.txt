@@ -1,0 +1,5 @@
+rule label_relationship_shifted is unknown
+cause class: concept_drift, standing 3, when not evaluable block
+next step: Collect recent right answers, measure the error on them, and plan retraining on data from after the change.
+unknown: label_relationship_shift_flag equals true
+  fact label_relationship_shift_flag: missing
