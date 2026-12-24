@@ -1,0 +1,305 @@
+3_Pseudocode_v1.txt
+
+Repository: degradation-triage-tree - Version 1 - 2026-12-24
+
+PSEUDOCODE
+
+This document gives the algorithm of every command and gate in English Readable Code (ERC), which is a formal notation that expresses logic as structured English sentences that can be mechanically translated into code.
+
+It is a stand-alone specification, so it carries no Purpose clauses and no programming-language code.
+
+Every function name begins with the name of the module that owns it.
+
+JSON means JavaScript Object Notation.
+
+THE COMMAND DISPATCHER
+
+Define a function called command_line_run with parameters arguments, storage, and clock that performs the following operations:
+
+Call the function command_line_parse_arguments with parameter arguments and store the result in settings.
+
+If settings is a configuration error, then return exit code two to the calling function.
+
+If the command name is equal to validate_rules, then return the result of calling command_line_run_validate_rules with parameters settings and storage to the calling function.
+
+Else if the command name is equal to evaluate, then return the result of calling command_line_run_evaluate with parameters settings, storage, and clock to the calling function.
+
+Else if the command name is equal to explain, then return the result of calling command_line_run_explain with parameters settings, storage, and clock to the calling function.
+
+Otherwise, return exit code two to the calling function.
+
+End the function definition.
+
+The program entry catches any unexpected failure and returns exit code four.
+
+Every error from a called function is turned into an error document with its exit code and returned to the calling function at once.
+
+READING A DOCUMENT
+
+Define a function called document_reading_load with parameters location and storage that performs the following operations:
+
+Call the function storage_adapter_read_bytes with parameter location and a limit of 1048576 bytes, using storage, and store the result in file_bytes.
+
+If the read failed, then return an unreadable input error with exit code three to the calling function.
+
+If the length of file_bytes is greater than 1048576, then return a schema error with exit code two to the calling function.
+
+Call the function strict_json_parse with parameter file_bytes and store the result in document.
+
+If the bytes are not valid JSON or any object repeats a key, then return a schema error with exit code two to the calling function.
+
+Return document to the calling function.
+
+End the function definition.
+
+CHECKING THE RULES FILE
+
+Define a function called rules_reading_check with parameter document that performs the following operations:
+
+Create a list variable called problems with initial value empty list.
+
+Add to problems every mismatch between document and the published rules schema.
+
+If problems is not empty, then return problems to the calling function.
+
+Create a set variable called seen_identifiers with initial value empty set.
+
+For each rule in the rules of document, perform the following operations:
+
+If the rule_id of rule is in seen_identifiers, then add a repeated_rule_identifier problem to the end of problems.
+
+Add the rule_id of rule to seen_identifiers.
+
+If the cause_class of rule is not in the cause_classes of document, then add an unknown_cause_class problem to the end of problems.
+
+If the standing of rule is less than one, then add an invalid_standing problem to the end of problems.
+
+Call the function rules_reading_check_condition with parameters the condition of rule, one, and problems.
+
+End the loop.
+
+Return problems to the calling function.
+
+End the function definition.
+
+Define a function called rules_reading_check_condition with parameters condition, depth, and problems that performs the following operations:
+
+If depth is greater than thirty-two, then add a nesting_too_deep problem to the end of problems and return to the calling function.
+
+If condition is an all_of or any_of form, then perform the following actions:
+
+If the list of parts is empty, then add an empty_list problem to the end of problems.
+
+For each part in the list, call the function rules_reading_check_condition with parameters part, depth plus one, and problems.
+
+End the conditional block.
+
+Else if condition is a not form, then call the function rules_reading_check_condition with parameters the inner condition, depth plus one, and problems.
+
+Else if the operator of condition is not a known operator, then add an unknown_operator problem to the end of problems.
+
+Else if the operator needs a number and the value of condition is not a number, then add a value_type problem to the end of problems.
+
+End the function definition.
+
+CHOOSING THE USABLE FACTS
+
+Define a function called facts_reading_select with parameters document, evaluation_time, and maximum_age_days that performs the following operations:
+
+Create a map variable called usable_facts with initial value empty map.
+
+Create a list variable called rejected_facts with initial value empty list.
+
+Multiply maximum_age_days by 86400 and store the result in maximum_age_seconds.
+
+For each fact_name in the facts of document sorted by name, perform the following operations:
+
+Set fact to the entry named fact_name.
+
+Subtract the observed_at of fact from evaluation_time and store the result in age_seconds.
+
+If age_seconds is less than zero, then add fact_name with reason from_the_future to the end of rejected_facts.
+
+Else if age_seconds is greater than maximum_age_seconds, then add fact_name with reason stale to the end of rejected_facts.
+
+Otherwise, store fact under fact_name in usable_facts.
+
+End the loop.
+
+Return usable_facts and rejected_facts to the calling function.
+
+End the function definition.
+
+EVALUATING A CONDITION
+
+Define a function called condition_evaluation_evaluate with parameters condition and usable_facts that performs the following operations:
+
+If condition is a not form, then perform the following actions:
+
+Call the function condition_evaluation_evaluate with the inner condition and usable_facts and store the result in inner_value.
+
+Return false if inner_value is true, true if inner_value is false, and unknown otherwise, to the calling function.
+
+End the conditional block.
+
+If condition is an all_of or any_of form, then perform the following actions:
+
+Set deciding_value to false for all_of and to true for any_of.
+
+Evaluate every part by calling condition_evaluation_evaluate and store the results in part_values.
+
+If part_values contains deciding_value, then return deciding_value to the calling function.
+
+If part_values contains unknown, then return unknown to the calling function.
+
+Return the opposite of deciding_value to the calling function.
+
+End the conditional block.
+
+If any fact named by condition is not in usable_facts, then return unknown to the calling function.
+
+If any named fact has a value whose type the operator cannot compare, then return a fact type error with exit code two to the calling function.
+
+If the operator is increased_by_at_least, then perform the following actions:
+
+Convert the fact value, the earlier fact value, and the threshold each to whole millionths, rounding halves away from zero.
+
+Return true if the fact value minus the earlier fact value is at least the threshold, and false otherwise, to the calling function.
+
+End the conditional block.
+
+Return the true or false result of applying the operator to the fact value and the value of condition to the calling function.
+
+End the function definition.
+
+DECIDING THE VERDICT
+
+Define a function called verdict_decision_decide with parameters rules and usable_facts that performs the following operations:
+
+Create a list variable called fired with initial value empty list.
+
+Create a list variable called not_evaluable with initial value empty list.
+
+For each rule in rules in file order, perform the following operations:
+
+Call the function condition_evaluation_evaluate with the condition of rule and usable_facts and store the result in truth_value.
+
+If truth_value is true, then add rule to the end of fired.
+
+Else if truth_value is unknown, then add rule with its missing facts to the end of not_evaluable.
+
+End the loop.
+
+Sort fired by standing, keeping file order among equal standings.
+
+Set best_standing to the standing of the first rule in fired, or to the largest possible number if fired is empty.
+
+Set leading_causes to the distinct cause classes of the rules in fired whose standing equals best_standing.
+
+For each entry in not_evaluable, mark it blocking when its when_not_evaluable is block, its standing is at most best_standing, and leading_causes does not consist of exactly its cause class.
+
+If leading_causes holds two or more names, then set verdict to ambiguous.
+
+Else if any entry in not_evaluable is blocking, then set verdict to incomplete.
+
+Else if fired is empty, then set verdict to no_cause_found.
+
+Otherwise, set verdict to single_cause.
+
+Return verdict, fired, and not_evaluable to the calling function.
+
+End the function definition.
+
+THE VALIDATE RULES COMMAND
+
+Define a function called command_line_run_validate_rules with parameters settings and storage that performs the following operations:
+
+Call the function document_reading_load for the rules location and store the result in rules_document.
+
+Call the function rules_reading_check with parameter rules_document and store the result in problems.
+
+Call the function report_writing_write_validation with parameters problems and settings.
+
+Return exit code zero if problems is empty, and two otherwise, to the calling function.
+
+End the function definition.
+
+THE EVALUATE COMMAND
+
+Define a function called command_line_prepare_inputs with parameters settings, storage, and clock that performs the following operations:
+
+Load the rules document and the facts document with document_reading_load.
+
+If rules_reading_check of the rules document finds a problem, then return a schema error with exit code two to the calling function.
+
+If the facts document does not match the published facts schema, then return a schema error with exit code two to the calling function.
+
+Set evaluation_time to as_of from settings, or to the result of calling clock_now if as_of is absent.
+
+Call the function facts_reading_select with parameters the facts document, evaluation_time, and maximum_fact_age_days and store the result in selection.
+
+Return both documents, evaluation_time, and selection to the calling function.
+
+End the function definition.
+
+Define a function called command_line_run_evaluate with parameters settings, storage, and clock that performs the following operations:
+
+Call the function command_line_prepare_inputs and store the result in inputs.
+
+Call the function canonical_hashing_hash for each document and store the results in rules_hash and facts_hash.
+
+If expected_rules_hash is given and differs from rules_hash, then write a rules_hash_mismatch error document and return exit code one to the calling function.
+
+Call the function verdict_decision_decide with the rules and the usable facts and store the result in decision.
+
+Call the function report_writing_write_report with parameters decision, inputs, rules_hash, facts_hash, and settings.
+
+If the write failed, then return exit code three to the calling function.
+
+Return exit code zero if the verdict is single_cause, and one otherwise, to the calling function.
+
+End the function definition.
+
+THE EXPLAIN COMMAND
+
+Define a function called command_line_run_explain with parameters settings, storage, and clock that performs the following operations:
+
+Call the function command_line_prepare_inputs and store the result in inputs.
+
+Find the rule whose rule_id equals the rule_id in settings and store it in chosen_rule.
+
+If chosen_rule is not found, then return exit code two to the calling function.
+
+Call the function condition_evaluation_trace with the condition of chosen_rule and the usable facts and store the result in trace.
+
+The function condition_evaluation_trace returns, for every part of the condition, its text, its truth value, and the facts it named with their values, observation times, and any rejection reason.
+
+Call the function report_writing_write_explanation with parameters chosen_rule, trace, and settings.
+
+Return exit code zero to the calling function.
+
+End the function definition.
+
+WRITING THE REPORT
+
+Define a function called report_writing_render with parameters report and format_name that performs the following operations:
+
+If format_name is equal to json, then return the canonical JSON form of report followed by one line ending to the calling function.
+
+Otherwise, return plain text sentences giving the verdict, then each ranked cause with its rule and runbook step, then each not evaluable rule with its missing facts, then each fact used and each fact rejected, to the calling function.
+
+End the function definition.
+
+TEST PLAN FOR EACH PIECE
+
+• condition_evaluation is tested with real facts for every operator and every combination of the three truth values.
+
+• verdict_decision is tested with real rules for each of the four verdicts.
+
+• facts_reading is tested at exactly the age limit, one second past it, and in the future.
+
+• rules_reading is tested with one broken file for each problem name.
+
+• command_line is tested with mock storage and a mock clock, where a mock is a stand-in fake used in testing.
+
+• canonical_hashing is tested against a published SHA-256 (Secure Hash Algorithm with a 256-bit result) example.

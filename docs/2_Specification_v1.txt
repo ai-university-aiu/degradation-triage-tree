@@ -1,0 +1,333 @@
+2_Specification_v1.txt
+
+Repository: degradation-triage-tree - Version 1 - 2026-12-24
+
+SPECIFICATION
+
+This document is the Product Requirements Document of degradation_triage_tree, and every requirement traces to a principle in the Definition document.
+
+Each requirement has a whole-word label, a priority on the MoSCoW scale (Must have, Should have, Could have, Won't have this time), and a check by which it can be judged.
+
+TERMS USED IN THIS DOCUMENT
+
+• JavaScript Object Notation (JSON) is a plain-text format for structured data.
+
+• A schema is a machine-checkable description of what a file must contain.
+
+• A hash is a fixed-length code computed from data, and SHA-256 means the Secure Hash Algorithm with a 256-bit result.
+
+• A rule is one if-then statement made of a condition, a cause class, a standing, and a runbook step.
+
+• A cause class is the whole-word name of one kind of cause.
+
+• An adapter is a thin piece of code that fetches or stores a file on one platform.
+
+SCOPE OF VERSION 0.1.0
+
+Version 0.1.0 contains every requirement marked Must have and Should have.
+
+THE FACTS FILE
+
+The facts file has the fields schema_version, model_name, and facts.
+
+The field facts is an object whose keys are fact names, and each fact holds value, observed_at, and source.
+
+The field value is true or false, a number, or a text.
+
+The field observed_at is a date and time with a time zone offset, written in the internet standard form named RFC 3339 (Request For Comments 3339).
+
+The field source is a short text saying who or what recorded the fact.
+
+A fact that is not known is left out.
+
+The standard fact names are these.
+
+• code_changed: true if preprocessing or serving code changed since the model was last healthy.
+
+• schema_changed: true if the names, types, or set of input columns changed.
+
+• input_shift_flag: true if a monitoring tool or a person judged that the inputs shifted.
+
+• label_relationship_shift_flag: true if the relationship between inputs and right answers was judged to have shifted.
+
+◦ A label is the recorded right answer for one example.
+
+• retrain_age_days: the whole number of days since the model was last trained.
+
+• golden_set_ok: true if a small trusted test set, called the golden set, still passes.
+
+• model_influenced_share_previous: the share, from zero to one, of rows in the previous dataset version that were shaped by the model's own decisions.
+
+• model_influenced_share_current: the same share for the current dataset version.
+
+◦ The two share facts belong to the folded-in feedback loop cause, which is awaiting the Owner's confirmation.
+
+A rules file may use further fact names of the team's own.
+
+THE RULES FILE
+
+The rules file has the fields schema_version, rules_version, maximum_fact_age_days, cause_classes, and rules.
+
+The field cause_classes is a list of allowed cause class names.
+
+Each rule holds rule_id, cause_class, standing, condition, runbook_step, and when_not_evaluable.
+
+The field rule_id is unique within the file.
+
+The field standing is a whole number of at least one, and a smaller number is a stronger claim.
+
+The field when_not_evaluable is block or note, and block is the default.
+
+A condition is one of the following.
+
+• A comparison holding fact, operator, and value, where operator is equals, not_equals, at_least, at_most, greater_than, or less_than.
+
+• A rise comparison holding fact, operator increased_by_at_least, earlier_fact, and value, which is true when fact minus earlier_fact is at least value.
+
+◦ The subtraction and the comparison are done in whole millionths, so that rounding cannot differ between platforms.
+
+• all_of, holding a list of conditions.
+
+• any_of, holding a list of conditions.
+
+• not, holding one condition.
+
+THE THREE TRUTH VALUES
+
+A comparison is unknown when any fact it names is missing or rejected.
+
+The all_of form is false if any part is false, otherwise unknown if any part is unknown, otherwise true.
+
+The any_of form is true if any part is true, otherwise unknown if any part is unknown, otherwise false.
+
+The not form turns true into false and false into true, and leaves unknown as unknown.
+
+A rule fires when its condition is true, and it is not evaluable when its condition is unknown.
+
+FACT AGE
+
+The evaluation time is the value of the option as_of, or the current clock time when that option is absent, and the report records it.
+
+A fact observed more than maximum_fact_age_days times twenty-four hours before the evaluation time is rejected as stale.
+
+A fact observed after the evaluation time is rejected as from the future.
+
+A rejected fact is listed in the report and treated as missing.
+
+THE VERDICT
+
+The best standing is the smallest standing among the fired rules.
+
+The leading causes are the distinct cause classes of the fired rules that hold the best standing.
+
+A blocking rule is a rule that is not evaluable, has when_not_evaluable equal to block, has a standing no larger than the best standing (or any standing when nothing fired), and names a cause class other than the single leading cause.
+
+The verdict is chosen by the first line below that applies.
+
+• ambiguous: there are two or more leading causes.
+
+• incomplete: there is at least one blocking rule.
+
+• no_cause_found: no rule fired.
+
+• single_cause: otherwise.
+
+The ranked list holds every fired rule, ordered by standing and then by position in the rules file.
+
+SHIPPED DEFAULT RULES
+
+The default rules are a judgment call that a team is expected to review.
+
+• schema_changed_first, standing one: schema_changed is true, cause training_serving_skew.
+
+• code_changed_and_golden_set_fails, standing one: code_changed is true and golden_set_ok is false, cause training_serving_skew.
+
+• code_changed_without_input_shift, standing two: code_changed is true and input_shift_flag is false, cause training_serving_skew.
+
+• label_relationship_shifted, standing three: label_relationship_shift_flag is true, cause concept_drift.
+
+• model_influenced_share_rose, standing three, note when not evaluable: the current share rose by at least one tenth over the previous share, cause suspected_feedback_loop.
+
+◦ This rule is awaiting the Owner's confirmation.
+
+• input_distribution_shifted, standing four: input_shift_flag is true and schema_changed is false, cause data_drift.
+
+• model_not_retrained_recently, standing five, note when not evaluable: retrain_age_days is greater than 180, cause stale_model.
+
+The default maximum_fact_age_days is seven.
+
+THE REPORT
+
+The report holds schema_version, tool_version, model_name, verdict, as_of, rules_hash, facts_hash, ranked, not_evaluable, facts_used, and rejected_facts.
+
+Each ranked item holds rule_id, cause_class, standing, runbook_step, and the names of the facts it used.
+
+Each not_evaluable item holds rule_id, cause_class, standing, blocking, and missing_facts.
+
+Each facts_used item holds name, value, observed_at, and source.
+
+Each rejected_facts item holds name, observed_at, and reason.
+
+The fields rules_hash and facts_hash are the SHA-256 hashes of the canonical form of each document, meaning keys sorted and no extra spaces.
+
+THE COMMANDS
+
+The command-line contract is this.
+
+• degradation_triage_tree evaluate --facts facts.json --rules rules.json
+
+◦ It writes the report.
+
+• degradation_triage_tree explain --facts facts.json --rules rules.json --rule_id schema_changed_first
+
+◦ It shows every part of one rule's condition with its truth value and the facts behind it.
+
+• degradation_triage_tree validate_rules --rules rules.json
+
+◦ It checks a rules file and writes a validation report listing every problem found.
+
+• The option --format takes json, which is the default, or text.
+
+• The option --as_of sets the evaluation time.
+
+• The option --out sets a location to write to instead of the screen.
+
+• The option --expected_rules_hash makes the run fail when the rules hash differs.
+
+EXIT CODES
+
+An exit code is the number a program hands back when it ends.
+
+• Zero means success: for evaluate the verdict is single_cause, for explain the rule was explained, and for validate_rules the file is valid.
+
+• One means a finding or a failed gate: ambiguous, incomplete, no_cause_found, or a rules hash that differs from the expected one.
+
+• Two means a configuration or schema error, including an invalid rules file, an unknown rule_id, or a fact of the wrong type for a comparison.
+
+• Three means an unreadable input or location.
+
+• Four means an internal error.
+
+THE FUNCTIONAL REQUIREMENTS
+
+• requirement_evaluate_command (Must have, traces to principle_explain_every_verdict, checked by acceptance_planted_causes_named) - evaluate writes the report and the matching exit code.
+
+• requirement_explain_command (Must have, traces to principle_explain_every_verdict, checked by acceptance_rule_is_explained) - explain shows the truth value of every part of a rule.
+
+• requirement_validate_rules_command (Must have, traces to principle_rules_are_data, checked by acceptance_bad_rules_refused) - validate_rules refuses a repeated rule_id, an unknown cause class, an unknown operator, a standing below one, an empty list, and a repeated JSON key.
+
+• requirement_three_truth_values (Must have, traces to principle_unknown_is_not_false, checked by acceptance_missing_fact_is_unknown).
+
+• requirement_ambiguity_reported (Must have, traces to principle_never_guess, checked by acceptance_tie_is_listed).
+
+• requirement_stale_facts_rejected (Must have, traces to principle_never_guess, checked by acceptance_old_fact_rejected).
+
+• requirement_hashes_recorded (Must have, traces to principle_same_input_same_answer, checked by acceptance_hash_is_stable).
+
+• requirement_expected_hash_gate (Should have, traces to principle_explain_every_verdict, checked by acceptance_changed_rules_fail).
+
+• requirement_text_format (Should have, traces to principle_explain_every_verdict, checked by acceptance_text_matches_json).
+
+• requirement_cloud_locations (Should have, traces to principle_every_platform_equal, checked by acceptance_emulator_read_write) - gs://, s3://, and abfss:// locations work through adapters.
+
+• requirement_service_interface (Won't have this time) - the tool does not run as a service.
+
+• requirement_language_libraries (Won't have this time) - other languages use the command-line and JSON contract in version 0.1.0.
+
+• requirement_fact_converters (Won't have this time) - no converter reads the output of other tools.
+
+THE NON-FUNCTIONAL REQUIREMENTS
+
+• requirement_no_network_in_core (Must have) - the core library performs no network access.
+
+• requirement_bounded_input (Must have) - an input file larger than one mebibyte (1,048,576 bytes) is refused with exit code two, and conditions nested deeper than thirty-two levels are refused.
+
+• requirement_published_schemas (Must have) - facts, rules, report, explanation, validation report, and error documents each have a published schema.
+
+• requirement_speed (Should have) - a rules file of one hundred rules is evaluated in under one second on an ordinary laptop, a target that has not been measured.
+
+• requirement_licence (Must have) - the code is licensed under Apache-2.0.
+
+ACCEPTANCE CRITERIA
+
+• acceptance_planted_causes_named: each example case gives its expected verdict, cause class, and exit code.
+
+• acceptance_rule_is_explained: explain on a fired, an unfired, and a not evaluable rule shows the three truth values correctly.
+
+• acceptance_bad_rules_refused: each broken rules file exits two and names the problem.
+
+• acceptance_missing_fact_is_unknown: removing a fact turns the rules that need it into not evaluable, unless another part already decides them.
+
+• acceptance_tie_is_listed: two causes at the best standing give ambiguous, exit one, with both listed.
+
+• acceptance_old_fact_rejected: a fact one second past the limit is rejected, and a fact exactly at the limit is accepted.
+
+• acceptance_hash_is_stable: reordering keys or changing spacing leaves the hash unchanged, and changing a value changes it.
+
+• acceptance_changed_rules_fail: a wrong expected hash exits one.
+
+• acceptance_text_matches_json: the text form names the same verdict, rules, and causes as the JSON form.
+
+• acceptance_emulator_read_write: each cloud address form reads and writes against a local emulator, which is a stand-in for a cloud service.
+
+SUCCESS METRICS
+
+• success_measure_planted_causes_named is met when acceptance_planted_causes_named passes for every case.
+
+• success_measure_every_answer_explained is met when a schema check confirms that every report carries the rules, facts, and observation times.
+
+• success_measure_identical_everywhere is met when a byte comparison of reports from each tested platform finds no difference.
+
+FAILURE MODES AND GUARDRAILS
+
+• Wrong facts give a wrong answer, so the report prints each fact with its source and observation time.
+
+• Stale facts are rejected by age.
+
+• Two causes of equal standing are reported as ambiguous and never settled by guessing.
+
+• A missing fact never counts as false.
+
+• A changed rules file changes the rules hash.
+
+◦ The hash only reveals a change when someone compares it, for example with the option --expected_rules_hash.
+
+PORTABILITY REQUIREMENTS
+
+Everything works with local files on open source platforms with no cloud account.
+
+Google Cloud, Amazon Web Services, and Microsoft Azure are reached only through storage adapters.
+
+A platform is listed as supported only after tests pass on it.
+
+LANGUAGE REACH
+
+The first tier, a command-line program with JSON input and output and published schemas, is in version 0.1.0.
+
+Official libraries for Python and other languages are later work.
+
+ASSUMPTIONS AND DEPENDENCIES
+
+• The team has some other way to judge input shift and label relationship shift.
+
+• Right answers may arrive late, so label_relationship_shift_flag is often unknown.
+
+• The people or programs writing facts record honest observation times.
+
+OPEN QUESTIONS
+
+• Should the tool be built, or should only a rules file for an existing engine be published?
+
+◦ The Owner answers this, and the answer is needed before the build begins.
+
+• Is the folded-in feedback loop cause confirmed, including the rise of one tenth?
+
+◦ The Owner answers this, and the answer is needed before the build begins.
+
+• Are the default standings and the limits of seven days and 180 days acceptable?
+
+◦ The Owner answers this, and the answer is needed before the first release.
+
+• Is exit code zero right when one cause leads and weaker causes also fired?
+
+◦ The Owner answers this, and the answer is needed before the build begins.

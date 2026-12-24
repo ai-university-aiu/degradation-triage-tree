@@ -1,0 +1,93 @@
+7_Demonstration_v1.txt
+
+Repository: degradation-triage-tree - Version 1 - 2026-12-24
+
+DEMONSTRATION
+
+This is a plan of how the tool will be shown.
+
+Nothing is built, so nothing below has been run, and every output described is an expected result and not a measured one.
+
+TERMS USED IN THIS DOCUMENT
+
+• JSON means JavaScript Object Notation, a plain-text format for structured data.
+
+• An exit code is the number a program hands back when it ends.
+
+• The golden set is a small trusted test set.
+
+THE STORY SHOWN
+
+A loan model has begun approving worse loans.
+
+The code and the input columns are unchanged, and the golden set still passes.
+
+A monitoring tool reports that the inputs shifted and that the relationship between inputs and repayment shifted.
+
+PART OF THE FACTS FILE
+
+One entry looks like this.
+
+"schema_changed": {"value": false, "observed_at": "2026-12-23T09:00:00Z", "source": "column check"}
+
+NAME THE CAUSE
+
+The command is this.
+
+degradation_triage_tree evaluate --facts loan_facts.json --rules default_rules.json --as_of 2026-12-24T00:00:00Z --format text
+
+The expected verdict is single_cause with exit code zero.
+
+The expected first cause is concept_drift from the rule label_relationship_shifted, followed by data_drift from the rule input_distribution_shifted.
+
+The viewer sees that searching the code is not the first thing to do.
+
+ASK WHY
+
+The command is this.
+
+degradation_triage_tree explain --facts loan_facts.json --rules default_rules.json --rule_id schema_changed_first --as_of 2026-12-24T00:00:00Z
+
+The expected result shows the condition as false, with the fact, its source, and its observation time.
+
+HONEST REFUSALS
+
+• Removing the label relationship fact is expected to give incomplete with exit code one, naming the missing fact.
+
+• Adding a rise in the model-influenced share from two tenths to four tenths is expected to give ambiguous with exit code one, listing concept_drift and suspected_feedback_loop.
+
+◦ This part depends on the folded-in cause, which is awaiting the Owner's confirmation.
+
+• Setting the evaluation time one month later is expected to reject every fact as stale.
+
+• Passing a wrong expected rules hash is expected to give exit code one.
+
+CHECK THE RULES
+
+The command is this.
+
+degradation_triage_tree validate_rules --rules default_rules.json
+
+The expected result is that the file is valid with exit code zero.
+
+REPEATABILITY
+
+Running the same command twice with the same evaluation time is expected to give byte-identical reports.
+
+A skeptic can repeat the whole demonstration with local files and no cloud account.
+
+COMPARISON WITH THE DEFINITION
+
+• success_measure_planted_causes_named: not yet measured.
+
+• success_measure_every_answer_explained: not yet measured.
+
+• success_measure_identical_everywhere: not yet measured.
+
+WHAT THE DEMONSTRATION WILL AND WILL NOT PROVE
+
+It will show that the tool applies written rules faithfully and explains its answer.
+
+It will not show that the named cause is the true cause of any real incident.
+
+It will not show that the default ordering is the best ordering.

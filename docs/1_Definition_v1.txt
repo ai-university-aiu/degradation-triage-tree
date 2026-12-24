@@ -1,0 +1,255 @@
+1_Definition_v1.txt
+
+Repository: degradation-triage-tree - Version 1 - 2026-12-24
+
+DEFINITION
+
+This document is the Vision Document of degradation_triage_tree, written in the Definition phase of the Definition, Specification, Pseudocode, Architecture, Refinement, Completion, and Demonstration (DSPARCD) method.
+
+A phase is one stage of that method, and each phase produces one written document.
+
+The tool is proposed and documented, but it is not yet admitted to the roster of the family, because only the Owner can admit a tool.
+
+THE ESSENCE IN ONE SENTENCE
+
+degradation_triage_tree reads a file of recorded facts about a machine learning model that has become worse, applies an ordered file of visible rules, and prints the likely causes in ranked order, each with the rule that fired and the next step to take.
+
+A machine learning model is a program that has learned patterns from past data and uses them to make predictions.
+
+Degradation means that those predictions have become worse over time.
+
+WHAT IT IS
+
+• A small, deterministic command-line program and library, to be written once in the Rust programming language.
+
+◦ Deterministic means that the same input always gives the same output.
+
+• A rule evaluator, which is a program that checks each written if-then rule against the facts and records the result.
+
+• A way for a team to write down, once, the order in which it wants possible causes checked, and the runbook step for each.
+
+◦ A runbook is a written list of steps that a person follows when something goes wrong.
+
+• A printer of reasons, so that every answer names the rule and the facts behind it.
+
+THE CAUSES IT SEPARATES
+
+• Training-serving skew means that data in live use is prepared differently from the data used in training, usually because of a mismatch in code or in the data pipeline.
+
+◦ A data pipeline is the chain of programs that moves and reshapes data.
+
+• Data drift, also called input drift, means that the incoming data no longer looks like the training data.
+
+• Concept drift means that the relationship between the inputs and the right answer has changed, even if the inputs look the same.
+
+• A suspected feedback loop means that the model's own past decisions have come to shape a growing share of the data it learns from.
+
+◦ This cause was folded in from a thinner idea named feedback_loop_tagger, as a decision taken on the Owner's behalf.
+
+◦ It is awaiting the Owner's confirmation.
+
+• A stale model means that the model has not been retrained for longer than the team allows.
+
+◦ Retraining means teaching the model again on newer data.
+
+WHAT IT IS NOT
+
+• It does not measure drift, and it computes no statistical test.
+
+• It does not read datasets, model files, or source code.
+
+• It does not retrain, roll back, or change any model or pipeline.
+
+• It does not prove any cause, and it only organises facts that other tools or people have recorded.
+
+• It is not a monitoring service, and it raises no alerts.
+
+• It is not a general business rules engine, and its condition language is deliberately tiny.
+
+• It is not a machine learning model, and it uses no learned or hidden weights.
+
+• It requires no network and no account with any vendor.
+
+GUIDING PRINCIPLES
+
+• principle_same_input_same_answer - the same facts, rules, and evaluation time produce byte-for-byte the same report on every platform.
+
+• principle_unknown_is_not_false - a fact that is missing or too old makes a rule not evaluable, and never silently false.
+
+• principle_never_guess - when the facts do not single out one cause, the tool says so.
+
+• principle_explain_every_verdict - every answer names the rules and the facts that produced it.
+
+• principle_rules_are_data - the team can read and change the ordering without changing the program.
+
+• principle_every_platform_equal - open source software on the user's own machines, Google Cloud Platform (GCP), Amazon Web Services (AWS), and Microsoft Azure are treated equally, and none is required.
+
+• principle_stand_alone - the tool shares no code with any other tool and needs none of them to run.
+
+WHO IT IS FOR AND THE PROBLEM IT SOLVES
+
+The audience is the on-call machine learning engineer, who is the person woken when a model misbehaves, and the team lead who must decide whether to retrain, fix code, or wait.
+
+The problem is that the causes of degradation need different fixes, and a team that picks the wrong one loses days.
+
+For example, a loan model begins approving worse loans, the team spends a week searching its code for a defect, and the real cause is that customer behaviour changed after interest rates changed.
+
+The source study text describes this kind of misdirected week and separates the causes without giving a step-by-step procedure for telling them apart.
+
+SUCCESS MEASURES
+
+• success_measure_planted_causes_named - for every case in the shipped example collection, the tool gives exactly the expected verdict and cause class.
+
+• success_measure_every_answer_explained - every report names each fired rule, each fact it used, and the time each fact was observed.
+
+• success_measure_identical_everywhere - the same inputs and evaluation time produce byte-identical reports on every platform that the Completion document lists as tested.
+
+BOLD DEFINING DECISIONS
+
+• Decision: take recorded flags as input rather than measuring drift.
+
+◦ Rejected alternative: compute drift inside the tool, because good free tools already do that.
+
+• Decision: keep the ordering and the runbook text in an editable rules file.
+
+◦ Rejected alternative: a tree built into the program, because teams may rightly disagree with the default order.
+
+• Decision: use three truth values, namely true, false, and unknown.
+
+◦ Rejected alternative: treat a missing fact as false, because that turns ignorance into a confident answer.
+
+• Decision: give each rule a standing, which is a whole number that says how strong its claim is, where a smaller number is stronger.
+
+◦ Rejected alternative: let the first matching rule win, because that hides real ties.
+
+• Decision: use no weights, scores, or probabilities.
+
+◦ Rejected alternative: a trained classifier of causes, because its answers could not be explained.
+
+CONCEPTUAL OWNER
+
+The conceptual owner is the Owner of the family of tools, as named in the constitution of the primitives.
+
+PRIOR-ART RECORD
+
+Prior art means work that already exists.
+
+The proposal entry recorded seven earlier searches and about ten opened pages, with the verdict that nothing was found, at medium confidence.
+
+The searches below were run again on 2026-12-24 before any document was written.
+
+SEARCHES RUN
+
+• open source tool decide whether model degradation is data drift, concept drift, or training-serving skew root cause triage
+
+• ML model performance drop root cause analysis rules engine runbook command line github
+
+• drift alert triage decision tree automated next step retrain or fix pipeline library 2026
+
+• feedback loop detection model-influenced training data share across dataset versions open source tool
+
+• decision table rules engine CLI JSON facts Apache-2.0 open source GoRules ZEN engine Rust explain which rule fired
+
+• "training-serving skew" "concept drift" diagnose CLI "which rule" degradation triage pypi OR crates.io
+
+The Python Package Index (PyPI) and the Rust package registry named crates.io were also queried directly.
+
+The registry query on crates.io for the word drift showed no degradation triage tool among the first twenty results.
+
+PAGES OPENED
+
+• github.com/MadanMohan0537/model-drift-retraining-decisions
+
+◦ The project is named DriftDocket, and it turns measured drift and matured error into a retraining decision, routing data pipeline faults to repair.
+
+◦ Its page says MIT (Massachusetts Institute of Technology) licence, while the GitHub interface reports the licence as not recognised.
+
+◦ It was last pushed on 2026-12-19, and it is very young, with no stars and no forks.
+
+◦ Its page does not use the categories training-serving skew, data drift, and concept drift, and does not mention an editable rules file.
+
+• tessl.io/registry/testland/evidently-monitoring
+
+◦ This is a written playbook that ranks root-cause hypotheses in a default order, beginning with an upstream schema change.
+
+◦ It is prose and a table for that step, not an executable tool.
+
+◦ Its page states no licence.
+
+• github.com/testland/qa
+
+◦ This source repository states an MIT licence, but the captured page did not show the monitoring skill itself.
+
+• github.com/zrlopez/ml-incident-response-playbook
+
+◦ This is an MIT collection of runbooks with decision tree diagrams.
+
+◦ The page does not show code that reads facts and prints a cause.
+
+• evidentlyai.com/ml-in-production/data-drift
+
+◦ The article separates the ideas but gives no ordered procedure or decision tree.
+
+◦ Evidently version 0.7.23, Apache-2.0, was released on 2026-09-11 according to the Python Package Index interface.
+
+• github.com/NannyML/nannyml
+
+◦ NannyML links drift alerts to estimated performance and ranks alerts.
+
+◦ Its latest release, version 0.13.1, Apache-2.0, is dated 2025-07-12 on the Python Package Index, so its upkeep is doubtful.
+
+• github.com/gorules/zen
+
+◦ ZEN Engine is a general rules engine written in Rust under the MIT licence, with a release published on 2026-11-19.
+
+◦ Its page describes no command-line tool.
+
+◦ Whether its open engine reports which table row matched is UNVERIFIED.
+
+• pypi.org/project/evidently
+
+◦ This page failed to load.
+
+The patent and the research paper named in the proposal entry were not opened again, so claims about them are UNVERIFIED.
+
+VERDICT
+
+The verdict is PARTIAL, which is more cautious than the entry's verdict of nothing found.
+
+The gap in one sentence is that no free tool found takes recorded facts about a degraded model, separates training-serving skew, data drift, and concept drift by an editable ordered rules file, and prints the causes ranked with the rule that fired and its runbook step.
+
+No good existing free tool was found that does substantially the same job, so the documents were written.
+
+DriftDocket is the nearest running program, and the testland playbook is the nearest written ordering.
+
+A general rules engine could evaluate the same rules, so the choice between building this thin tool and publishing only a rules file for an existing engine is put to the Owner.
+
+An honest caveat is that the tree is a handful of if-then rules that any team could write in a page of code.
+
+The value offered is an agreed ordering, runbook text, honest handling of missing facts, and a printed reason, not software difficulty.
+
+DEFINITION REFLECTION
+
+This concept was chosen over a neighboring one, a full monitoring platform, because measuring is already well served and deciding what to check first is not.
+
+The bet is that a written, shared ordering saves more time than it costs to fill in a facts file.
+
+The concept would be proved wrong if teams find that filling in the facts takes as long as diagnosing by hand, or if most incidents end as ambiguous or incomplete.
+
+The hardest part is that the rule ordering is a judgment call.
+
+HOW THIS TOOL STANDS ALONE
+
+A team may copy results from the tools skew_guard_graph or feature_lineage_skew_ledger, or from any monitoring tool, into the facts file.
+
+The tool needs none of them and shares no code with them.
+
+Its training-serving skew branch overlaps in spirit with skew_guard_graph, but it detects nothing and only ranks causes and names the runbook step.
+
+THE VISION
+
+An engineer woken at night writes down what is known, runs one command, and reads which cause to check first, why, and what is still unknown.
+
+DEFINITION CHANGE LOG
+
+• Version 1, 2026-12-24: first version of the Definition.
