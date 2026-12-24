@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "degradation_triage_tree rules file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "rules_version",
+    "maximum_fact_age_days",
+    "cause_classes",
+    "rules"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "rules_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "maximum_fact_age_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "cause_classes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_id",
+          "cause_class",
+          "standing",
+          "condition",
+          "runbook_step"
+        ],
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cause_class": {
+            "type": "string",
+            "minLength": 1
+          },
+          "standing": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "condition": {
+            "$ref": "#/$defs/condition"
+          },
+          "runbook_step": {
+            "type": "string",
+            "minLength": 1
+          },
+          "when_not_evaluable": {
+            "enum": [
+              "block",
+              "note"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fact",
+            "operator",
+            "value"
+          ],
+          "properties": {
+            "fact": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operator": {
+              "enum": [
+                "equals",
+                "not_equals"
+              ]
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "number",
+                "string"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fact",
+            "operator",
+            "value"
+          ],
+          "properties": {
+            "fact": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operator": {
+              "enum": [
+                "at_least",
+                "at_most",
+                "greater_than",
+                "less_than"
+              ]
+            },
+            "value": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fact",
+            "operator",
+            "earlier_fact",
+            "value"
+          ],
+          "properties": {
+            "fact": {
+              "type": "string",
+              "minLength": 1
+            },
+            "operator": {
+              "const": "increased_by_at_least"
+            },
+            "earlier_fact": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "all_of"
+          ],
+          "properties": {
+            "all_of": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "any_of"
+          ],
+          "properties": {
+            "any_of": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ],
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

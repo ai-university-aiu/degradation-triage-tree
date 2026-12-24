@@ -1,0 +1,1 @@
+{"schema_version":"1","rules_version":"x","maximum_fact_age_days":7,"cause_classes":["a"],"rules":[{"rule_id":"r","cause_class":"b","standing":0,"condition":{"all_of":[]},"runbook_step":"s"}]}

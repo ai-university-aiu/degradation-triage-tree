@@ -1,0 +1,161 @@
+5_Refinement_v2.txt
+
+Repository: degradation-triage-tree - Version 2 - 2026-12-24
+
+REFINEMENT
+
+This document is the plan for building and improving the tool through tests.
+
+Version 0.1.0 is built, and its results are in the Completion document.
+
+TERMS USED IN THIS DOCUMENT
+
+• Test-Driven Development (TDD) means writing a test that fails, writing just enough code to pass it, and then cleaning up.
+
+• The London School of TDD tests a part alone, using mocks, and checks how parts talk to each other.
+
+• The Chicago School of TDD tests parts together with their real partners and checks the result.
+
+• A mock is a stand-in fake used in testing.
+
+CHICAGO SCHOOL TESTS FOR THE CORE
+
+• test_all_of_false_wins_over_unknown
+
+• test_any_of_true_wins_over_unknown
+
+• test_not_keeps_unknown
+
+• test_missing_fact_makes_rule_not_evaluable
+
+• test_rise_of_exactly_one_tenth_fires
+
+• test_fact_at_age_limit_is_accepted
+
+• test_fact_past_age_limit_is_rejected
+
+• test_future_fact_is_rejected
+
+• test_two_leading_causes_are_ambiguous
+
+• test_two_rules_with_one_cause_are_single_cause
+
+• test_blocking_unknown_rule_gives_incomplete
+
+• test_noted_unknown_rule_does_not_block
+
+• test_nothing_fired_and_nothing_blocking_gives_no_cause_found
+
+• test_hash_ignores_key_order_and_spacing
+
+• test_repeated_key_is_refused
+
+LONDON SCHOOL TESTS AT THE BOUNDARIES
+
+• test_evaluate_reads_each_location_once_through_storage
+
+• test_evaluate_asks_clock_only_without_as_of
+
+• test_unreadable_location_gives_exit_code_three
+
+• test_failed_write_gives_exit_code_three
+
+• test_hash_mismatch_writes_no_report
+
+• test_invalid_rules_stop_before_facts_are_judged
+
+• test_internal_failure_gives_exit_code_four
+
+CONFORMANCE CASES
+
+A conformance case is a fixed example input with its expected output, and each uses a fixed evaluation time.
+
+• case_schema_changed: verdict single_cause, training_serving_skew.
+
+• case_behaviour_shift: code and schema unchanged, golden set passing, inputs and label relationship shifted, verdict single_cause, concept_drift, with data_drift also ranked.
+
+• case_inputs_shifted_only: verdict single_cause, data_drift.
+
+• case_feedback_and_concept_tie: verdict ambiguous.
+
+• case_labels_not_yet_arrived: input shift true and label relationship shift unknown, verdict incomplete.
+
+• case_all_healthy: every flag calm, verdict no_cause_found.
+
+• case_stale_facts: all facts too old, verdict incomplete.
+
+• case_stale_model: only retrain age is high, verdict single_cause, stale_model.
+
+The feedback cases are awaiting the Owner's confirmation of the folded-in cause.
+
+BUILD ORDER WITHIN THE TOOL
+
+The order is condition_evaluation, then verdict_decision, then facts_reading and rules_reading, then canonical_hashing and report_writing, then command_line and storage_adapter, and last the cloud adapters.
+
+GATE TO PASS
+
+• All tests of both schools pass.
+
+• Every Must have requirement is implemented.
+
+• The compiler style checker reports no warnings.
+
+• The Annotation Verification conditions of English Readable Code pass for every code file.
+
+• The Definition is read again and either confirmed or changed through its change log.
+
+• Prior art is searched again before the first release, as The No-Reinvention Commandment requires.
+
+• Every defect found is first captured by a failing test and then fixed.
+
+KNOWN RISKS TO WATCH
+
+• Adopters may disagree with the default ordering.
+
+• Many runs may end as incomplete because right answers arrive late.
+
+• The limit of seven days may suit some facts better than others, since retrain age and schema changes age differently.
+
+• A schema change may be a real change in the world that the pipeline handles correctly, so the default rule may point at skew too quickly.
+
+• When code changed and inputs also shifted while the golden set passes, no skew rule fires, so the answer may name drift although the code change deserves a look.
+
+REFINEMENT REFLECTION
+
+The design choice most likely to change is the blocking rule, because it trades convenience for honesty.
+
+WHAT THE BUILD ADDED
+
+The tests were written before the code they test, but they were not run until the code existed, so no failing run of the first tests is recorded.
+
+The planned test names are used, and these tests were added.
+
+• test_every_operator_on_both_sides
+
+• test_weaker_unknown_rule_does_not_block
+
+• test_each_rules_problem_is_named
+
+• test_every_output_matches_its_schema
+
+• test_control_characters_are_escaped_in_text
+
+• test_wrong_fact_type_is_a_schema_error
+
+• case_code_changed_without_input_shift and further conformance cases for text, explanation, gate, and validation output.
+
+DEFECTS FOUND AND FIXED, EACH WITH A TEST SEEN TO FAIL FIRST
+
+• JSON output passed delete, C1 control, and direction override characters through to a terminal.
+
+• The program refused a standing written as 2.0 that the published schema accepted.
+
+GUARDS WRITTEN AFTER THE CODE AND CHECKED BY BREAKING THE CODE
+
+• The guard against overwriting an input through the other Azure spelling was written together with its test, and the test fails when the guard is removed.
+
+• The blocking rule at the best standing and the rounding of half a millionth had no test that noticed when the code was deliberately broken, and each now has one.
+
+REFINEMENT CHANGE LOG
+
+• Version 2, 2026-12-24: recorded the added tests and the defects.

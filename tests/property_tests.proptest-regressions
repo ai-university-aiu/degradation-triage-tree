@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 18b7938cf85a704a71d1d55dcb576c6067e665284f30d4c8c6e95192c2ffa845 # shrinks to facts = Object {"facts": Object {"code_changed": Object {"observed_at": String("2026-12-23T09:00:00Z"), "source": String("test"), "value": Bool(true)}, "golden_set_ok": Object {"observed_at": String("2026-12-23T09:00:00Z"), "source": String("test"), "value": Bool(true)}, "label_relationship_shift_flag": Object {"observed_at": String("2026-12-23T09:00:00Z"), "source": String("test"), "value": Bool(true)}, "model_influenced_share_current": Object {"observed_at": String("2026-12-23T09:00:00Z"), "source": String("test"), "value": Number(0.0)}, "model_influenced_share_previous": Object {"observed_at": String("2026-12-23T09:00:00Z"), "source": String("test"), "value": Number(0.0)}, "retrain_age_days": Object {"observed_at": String("2026-12-23T09:00:00Z"), "source": String("test"), "value": Number(0)}, "schema_changed": Object {"observed_at": String("2026-12-23T09:00:00Z"), "source": String("test"), "value": Bool(true)}}, "model_name": String("loan_model"), "schema_version": String("1")}, index = 1

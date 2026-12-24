@@ -1,0 +1,3 @@
+validate_rules
+--rules
+default_rules/default_rules.json

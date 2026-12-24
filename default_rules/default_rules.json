@@ -1,0 +1,29 @@
+{
+  "schema_version": "1",
+  "rules_version": "default-1",
+  "maximum_fact_age_days": 7,
+  "cause_classes": ["training_serving_skew", "concept_drift", "suspected_feedback_loop", "data_drift", "stale_model"],
+  "rules": [
+    {"rule_id": "schema_changed_first", "cause_class": "training_serving_skew", "standing": 1,
+     "condition": {"fact": "schema_changed", "operator": "equals", "value": true},
+     "runbook_step": "Compare the input column names, types, and set used in serving with those used in training, and fix the pipeline before any retraining."},
+    {"rule_id": "code_changed_and_golden_set_fails", "cause_class": "training_serving_skew", "standing": 1,
+     "condition": {"all_of": [{"fact": "code_changed", "operator": "equals", "value": true}, {"fact": "golden_set_ok", "operator": "equals", "value": false}]},
+     "runbook_step": "Review the preprocessing and serving code changes made since the model was last healthy, and rerun the golden set on the earlier version."},
+    {"rule_id": "code_changed_without_input_shift", "cause_class": "training_serving_skew", "standing": 2,
+     "condition": {"all_of": [{"fact": "code_changed", "operator": "equals", "value": true}, {"fact": "input_shift_flag", "operator": "equals", "value": false}]},
+     "runbook_step": "Run the same raw rows through the training transform and the serving transform and compare the results value by value."},
+    {"rule_id": "label_relationship_shifted", "cause_class": "concept_drift", "standing": 3,
+     "condition": {"fact": "label_relationship_shift_flag", "operator": "equals", "value": true},
+     "runbook_step": "Collect recent right answers, measure the error on them, and plan retraining on data from after the change."},
+    {"rule_id": "model_influenced_share_rose", "cause_class": "suspected_feedback_loop", "standing": 3, "when_not_evaluable": "note",
+     "condition": {"fact": "model_influenced_share_current", "operator": "increased_by_at_least", "earlier_fact": "model_influenced_share_previous", "value": 0.1},
+     "runbook_step": "Set aside rows shaped by the model's own decisions and compare the model on rows it did not influence."},
+    {"rule_id": "input_distribution_shifted", "cause_class": "data_drift", "standing": 4,
+     "condition": {"all_of": [{"fact": "input_shift_flag", "operator": "equals", "value": true}, {"fact": "schema_changed", "operator": "equals", "value": false}]},
+     "runbook_step": "Find which inputs moved and why, then decide whether to retrain on recent data."},
+    {"rule_id": "model_not_retrained_recently", "cause_class": "stale_model", "standing": 5, "when_not_evaluable": "note",
+     "condition": {"fact": "retrain_age_days", "operator": "greater_than", "value": 180},
+     "runbook_step": "Retrain on recent data and compare the new model with the current one before releasing it."}
+  ]
+}

@@ -1,0 +1,1 @@
+{"details":[],"error_code":"configuration_or_schema_error","message":"the file conformance/cases/case_validate_repeated_key/rules.json is not acceptable JSON: repeated key \"rules\" at line 1 column 19","schema_version":"1"}

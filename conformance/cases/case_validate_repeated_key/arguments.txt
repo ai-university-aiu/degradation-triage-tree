@@ -1,0 +1,3 @@
+validate_rules
+--rules
+conformance/cases/case_validate_repeated_key/rules.json

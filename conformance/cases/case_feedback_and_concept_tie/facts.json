@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "model_name": "loan_model",
+  "facts": {
+    "code_changed": {
+      "value": false,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    },
+    "schema_changed": {
+      "value": false,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    },
+    "input_shift_flag": {
+      "value": false,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    },
+    "label_relationship_shift_flag": {
+      "value": true,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    },
+    "golden_set_ok": {
+      "value": true,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    },
+    "retrain_age_days": {
+      "value": 30,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    },
+    "model_influenced_share_previous": {
+      "value": 0.2,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    },
+    "model_influenced_share_current": {
+      "value": 0.4,
+      "observed_at": "2026-12-23T09:00:00Z",
+      "source": "column check"
+    }
+  }
+}

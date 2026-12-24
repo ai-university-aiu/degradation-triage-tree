@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "degradation_triage_tree error document",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "error_code",
+    "message",
+    "details"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "error_code": {
+      "enum": [
+        "finding_error",
+        "configuration_or_schema_error",
+        "unreadable_location_error",
+        "internal_error"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "details": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "minItems": 0
+    }
+  }
+}

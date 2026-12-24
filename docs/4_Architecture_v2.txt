@@ -1,0 +1,181 @@
+4_Architecture_v2.txt
+
+Repository: degradation-triage-tree - Version 2 - 2026-12-24
+
+ARCHITECTURE
+
+This document gives the structure of degradation_triage_tree as built in version 0.1.0.
+
+TERMS USED IN THIS DOCUMENT
+
+• A crate is a package of Rust code.
+
+• A module is a named part of a crate.
+
+• A trait is a Rust description of what a part can do, which lets a real part and a stand-in be swapped.
+
+• An adapter is a thin piece of code that connects the tool to one platform's storage.
+
+• A feature flag is a build setting that switches optional code on or off.
+
+• JSON means JavaScript Object Notation.
+
+CRATE LAYOUT
+
+• degradation_triage_tree is one crate holding a library and one command-line program.
+
+• The folder schemas holds the published schemas.
+
+• The folder default_rules holds the shipped rules file.
+
+• The folder conformance holds example inputs and expected outputs.
+
+• The folder tests holds the tests.
+
+MODULE LIST
+
+• command_line reads the options, calls the other modules, and chooses the exit code.
+
+• document_reading loads a file within the size limit and parses it.
+
+• strict_json refuses a repeated key.
+
+• rules_reading checks a rules file, and it hides the rules file format.
+
+• facts_reading applies the age limit, and it hides the facts file format.
+
+• condition_evaluation applies the three truth values, and it hides the condition language.
+
+• verdict_decision ranks fired rules, and it hides the ordering policy.
+
+• canonical_hashing produces the canonical form and the SHA-256 (Secure Hash Algorithm with a 256-bit result) hash.
+
+• report_writing builds the published JSON documents.
+
+• report_text prints them as text and escapes unsafe characters in both forms.
+
+• location tells the platform of an address.
+
+• error_model maps each kind of failure to its exit code.
+
+• cloud_storage and three platform files hold the optional cloud adapters.
+
+• storage_adapter reads and writes bytes at a location.
+
+• clock gives the current time.
+
+Each hard or changeable decision sits inside one module, so that changing it changes only that module.
+
+DATA FLOW
+
+The rules location and the facts location pass through storage_adapter to document_reading.
+
+The parsed rules pass through rules_reading, and the parsed facts pass through facts_reading with the evaluation time.
+
+The usable facts and the checked rules go to verdict_decision, which calls condition_evaluation for each rule.
+
+The decision and the hashes go to report_writing, which hands bytes back to storage_adapter or to the screen.
+
+Nothing flows back to the input files.
+
+THE CORE BOUNDARY
+
+The modules rules_reading, facts_reading, condition_evaluation, verdict_decision, and canonical_hashing make up the core.
+
+The core takes values in memory and returns values in memory, and it reads no clock, file, network, or environment variable.
+
+◦ An environment variable is a configuration value supplied to a program from outside it.
+
+STORAGE ADAPTER DESIGN
+
+The trait storage_adapter has the operations read_bytes and write_bytes.
+
+The local file adapter is always built.
+
+The feature cloud_storage holds the shared cloud code, and the features google_cloud, amazon_web_services, and microsoft_azure add one platform each.
+
+Reading takes a limit and never holds much more than that limit.
+
+Each cloud adapter takes its credentials from the platform's usual settings, and the tool stores none.
+
+An address whose adapter was not built gives exit code three with a message naming the missing feature flag.
+
+The library for cloud storage is the Rust crate object_store, version 0.13.2 in the lock file, which its authors publish under the MIT or Apache-2.0 licences.
+
+PLATFORM FIT
+
+• On an open source machine the program runs as a single file with local paths.
+
+• On Google Cloud, Amazon Web Services, and Microsoft Azure the same program runs in a build job or a virtual machine, and may read gs://, s3://, or abfss:// addresses.
+
+• Continuous integration systems use the exit code as the gate.
+
+◦ Continuous integration means running checks automatically on every change.
+
+ERROR MODEL
+
+An error document holds error_code, message, and details.
+
+• finding_error maps to exit code one.
+
+• configuration_or_schema_error maps to exit code two.
+
+• unreadable_location_error maps to exit code three.
+
+• internal_error maps to exit code four.
+
+SECURITY
+
+Input files are untrusted data.
+
+The condition language has no loops, no function calls, and no way to run code.
+
+The file size and nesting depth are limited.
+
+Text from the input files is printed with control characters escaped, so that it cannot disturb a terminal.
+
+Facts and rules may describe private systems, so the tool sends nothing anywhere on its own.
+
+OBSERVABILITY
+
+The report itself is the record of a run.
+
+Log messages go to the error stream and never into the report.
+
+TECHNOLOGY CHOICES AND REASONS
+
+• Rust, because the constitution of the primitives names it as the core language.
+
+• The crates serde and serde_json for JSON, because they are widely used.
+
+• A SHA-256 crate from the RustCrypto project.
+
+• A date and time crate that reads the RFC 3339 (Request For Comments 3339) form.
+
+• Apache-2.0 as the licence of the tool, and only dependencies with compatible licences.
+
+No code is shared with any other tool of the family.
+
+CODE QUALITY RULES THAT SHAPE THE DESIGN
+
+• Files are 500 lines or fewer, and functions are 50 lines or fewer.
+
+• Every name is built from whole English words, and every function name begins with its module name.
+
+• Every line of code carries its English Readable Code comment with a Purpose clause.
+
+◦ English Readable Code is the organization's practice of explaining code in plain structured English.
+
+FIT TO THE TEAM AND ARCHITECTURE REFLECTION
+
+One builder can hold the whole tool, so one crate is enough.
+
+A general rules engine was the plausible alternative inside the program.
+
+It was set aside because the three truth values and the standing order are the point of the tool and need only a small amount of code.
+
+ARCHITECTURE CHANGE LOG
+
+• Version 2, 2026-12-24: recorded the structure as built.
+
+◦ The program checks its input files itself, and the crate jsonschema is used only by the tests to check the published schemas.
